@@ -1,0 +1,10 @@
+### 保存阅读进度
+POST http://localhost:8080/api/reader/progress
+Content-Type: application/json
+
+{
+  "bookId": 1,
+  "currentPage": 10,
+  "totalPage": 200,
+  "progress": 0.05
+}
