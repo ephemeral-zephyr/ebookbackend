@@ -6,6 +6,6 @@ import lombok.Data;
 public class ReaderProgressDTO {
     private Long bookId;
     private String cfi;
-    private Integer percentage;
+    private Double percentage; // 改为 Double
+    private Long updatedAt;    // 新增
 }
-

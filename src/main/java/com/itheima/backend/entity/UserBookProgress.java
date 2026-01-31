@@ -14,8 +14,11 @@ public class UserBookProgress {
 
     private Long userId;
     private Long bookId;
+
+    @Column(length = 1000) // CFI 字符串可能会很长，给大一点
     private String cfi;
-    private Integer percentage;
+
+    private Double percentage; // 改为 Double
+
+    private Long updatedAt; // 新增：时间戳 (毫秒)
 }
-
-

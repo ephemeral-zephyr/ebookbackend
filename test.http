@@ -1,10 +1,13 @@
-### 保存阅读进度
+### 保存阅读进度 (模拟前端发送的数据)
 POST http://localhost:8080/api/reader/progress
 Content-Type: application/json
 
 {
-  "bookId": 1,
-  "currentPage": 10,
-  "totalPage": 200,
-  "progress": 0.05
+  "bookId": 123,
+  "cfi": "epubcfi(/6/2!/4/2/1:0)",
+  "percentage": 0.15,
+  "updatedAt": 1700000000000
 }
+
+### 获取阅读进度
+GET http://localhost:8080/api/reader/progress?bookId=123
