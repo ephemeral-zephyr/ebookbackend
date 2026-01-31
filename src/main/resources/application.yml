@@ -12,3 +12,8 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+
+  servlet:
+    multipart:
+      max-file-size: 50MB      # 单个文件最大
+      max-request-size: 60MB   # 总请求最大
