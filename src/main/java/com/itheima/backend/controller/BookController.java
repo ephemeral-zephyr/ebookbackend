@@ -3,6 +3,10 @@ package com.itheima.backend.controller;
 import com.itheima.backend.common.Result;
 import com.itheima.backend.entity.UserBook;
 import com.itheima.backend.repository.UserBookRepository;
+// ... 之前的 import ...
+import com.itheima.backend.repository.AnnotationRepository;       // 1. 引入
+import com.itheima.backend.repository.UserBookProgressRepository; // 2. 引入
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -19,6 +23,13 @@ public class BookController {
 
     @Autowired
     private UserBookRepository bookRepository;
+
+    // 【新增注入】
+    @Autowired
+    private AnnotationRepository annotationRepository;
+
+    @Autowired
+    private UserBookProgressRepository progressRepository;
 
     // 定义文件存储根目录
     private final String UPLOAD_DIR = System.getProperty("user.dir") + "/uploads/";
@@ -65,15 +76,54 @@ public class BookController {
         return Result.success(bookRepository.findByUserIdOrderByAddTimeDesc(userId));
     }
 
-    // 3. 删除图书 (可选)
+    // 3. 删除图书 (完善版：同时删除文件和数据库记录)
+    // 3. 删除图书 (终极完整版)
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id, @RequestAttribute("userId") Long userId) {
         bookRepository.findById(id).ifPresent(book -> {
+            // 安全检查
             if (book.getUserId().equals(userId)) {
-                // 这里可以顺便把磁盘文件也删了，为简单起见先只删数据库记录
+
+                // A. 删除物理文件
+                deleteFileOnDisk(book.getFilePath());
+                deleteFileOnDisk(book.getCoverPath());
+
+                // B. 【新增】删除关联的进度数据
+                progressRepository.deleteByBookId(id);
+
+                // C. 【新增】删除关联的标注数据
+                annotationRepository.deleteByBookId(id);
+
+                // D. 删除书籍本体记录
                 bookRepository.delete(book);
             }
         });
         return Result.success();
     }
+
+    // 【新增辅助方法】删除物理文件
+    private void deleteFileOnDisk(String dbPath) {
+        if (dbPath == null || dbPath.isEmpty()) return;
+
+        try {
+            // 数据库存的是 "/uploads/xxx.epub"，我们需要把它转成 "D:/project/uploads/xxx.epub"
+            // 1. 去掉 URL 前缀 "/uploads/"
+            String fileName = dbPath.replace("/uploads/", "");
+
+            // 2. 拼接完整的磁盘路径 (UPLOAD_DIR 在类开头已经定义了)
+            File file = new File(UPLOAD_DIR + fileName);
+
+            // 3. 执行删除
+            if (file.exists() && file.isFile()) {
+                boolean deleted = file.delete();
+                if (deleted) {
+                    System.out.println("文件已删除: " + file.getAbsolutePath());
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("文件删除失败: " + e.getMessage());
+            // 文件删不掉不应该阻断数据库删除，所以只打印日志，不抛异常
+        }
+    }
+
 }
