@@ -41,6 +41,8 @@ public class UserController {
             String token = userService.login(dto.getUsername(), dto.getPassword());
             Map<String, String> data = new HashMap<>();
             data.put("token", token);
+            // 【新增】前端需要显示用户名，这里原样返回即可，或者从数据库查
+            data.put("username", dto.getUsername());
             return Result.success(data);
         } catch (Exception e) {
             return Result.error(e.getMessage());
