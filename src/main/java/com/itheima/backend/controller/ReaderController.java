@@ -17,16 +17,16 @@ public class ReaderController {
 
     // 保存进度
     @PostMapping("/progress")
-    public Result<Void> save(@RequestBody ReaderProgressDTO dto) {
-        // 暂时写死 userId = 1，后面做完登录后换成动态获取
-        readerService.saveProgress(1L, dto);
+    public Result<Void> save(@RequestBody ReaderProgressDTO dto,
+                             @RequestAttribute("userId") Long userId) { // 注入 userId
+        readerService.saveProgress(userId, dto);
         return Result.success();
     }
-
-    // 获取进度
+    //获取进度
     @GetMapping("/progress")
-    public Result<UserBookProgress> get(@RequestParam Long bookId) {
-        UserBookProgress progress = readerService.getProgress(1L, bookId);
+    public Result<UserBookProgress> get(@RequestParam Long bookId,
+                                        @RequestAttribute("userId") Long userId) { // 注入 userId
+        UserBookProgress progress = readerService.getProgress(userId, bookId);
         return Result.success(progress);
     }
 }
