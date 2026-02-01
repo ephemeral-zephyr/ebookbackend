@@ -45,7 +45,6 @@ public class UserController {
             data.put("token", token);
             data.put("username", user.getUsername());
             data.put("id", user.getId()); // 3. 【新增】放入 ID
-
             return Result.success(data);
         } catch (Exception e) {
             return Result.error(e.getMessage());
