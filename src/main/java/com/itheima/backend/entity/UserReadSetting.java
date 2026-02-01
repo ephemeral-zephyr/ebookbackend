@@ -18,4 +18,7 @@ public class UserReadSetting {
     private Double lineHeight;  // 行高
     private Integer fontWeight; // 粗细
     private String viewMode;    // single, double (单页/双页)
+    private Double brightness;
+    private String customBackgroundColor;
+    private String customTextColor;
 }

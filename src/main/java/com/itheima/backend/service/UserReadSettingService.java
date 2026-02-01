@@ -32,6 +32,10 @@ public class UserReadSettingService {
             if (setting.getLineHeight() != null) old.setLineHeight(setting.getLineHeight());
             if (setting.getFontWeight() != null) old.setFontWeight(setting.getFontWeight());
             if (setting.getViewMode() != null) old.setViewMode(setting.getViewMode());
+            if (setting.getBrightness() != null) old.setBrightness(setting.getBrightness());
+            // 在 update 方法中增加：
+            if (setting.getCustomBackgroundColor() != null) old.setCustomBackgroundColor(setting.getCustomBackgroundColor());
+            if (setting.getCustomTextColor() != null) old.setCustomTextColor(setting.getCustomTextColor());
             repository.save(old);
         } else {
             // 第一次保存，直接存
