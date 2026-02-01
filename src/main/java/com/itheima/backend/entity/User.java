@@ -20,6 +20,8 @@ public class User {
 
     private String email;
 
+    private String avatar;
+
     private LocalDateTime createdAt;
 
     @PrePersist

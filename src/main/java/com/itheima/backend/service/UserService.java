@@ -12,13 +12,15 @@ public class UserService {
     private UserRepository userRepository;
 
     // 注册
-    public void register(String username, String password) {
+    public void register(String username, String password, String email, String avatar) {
         if (userRepository.findByUsername(username).isPresent()) {
             throw new RuntimeException("用户名已存在");
         }
         User user = new User();
         user.setUsername(username);
         user.setPassword(password); // ⚠️注意：生产环境请使用 BCrypt.hashpw 加密
+        user.setEmail(email);   // 👈 保存邮箱
+        user.setAvatar(avatar); // 👈 保存头像路径
         userRepository.save(user);
     }
 

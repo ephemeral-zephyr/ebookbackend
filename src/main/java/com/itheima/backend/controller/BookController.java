@@ -31,10 +31,11 @@ public class BookController {
     @Autowired
     private UserBookProgressRepository progressRepository;
 
-    // 定义文件存储根目录
+
     private final String UPLOAD_DIR = System.getProperty("user.dir") + "/uploads/";
 
     // 1. 上传图书接口
+    // 1. 上传图书接口 (修改版：支持 books 和 covers 子目录)
     @PostMapping("/upload")
     public Result<UserBook> upload(@RequestParam("file") MultipartFile file,
                                    @RequestParam("cover") MultipartFile cover,
@@ -42,28 +43,47 @@ public class BookController {
                                    @RequestParam("author") String author,
                                    @RequestAttribute("userId") Long userId) throws IOException {
 
-        // 确保目录存在
-        File dir = new File(UPLOAD_DIR);
-        if (!dir.exists()) dir.mkdirs();
+        // --- 核心修改开始 ---
 
-        // A. 保存图书文件 (.epub)
+        // 1. 定义子目录
+        String booksSubDir = "books/";
+        String coversSubDir = "covers/";
+
+        // 2. 确保 uploads/books/ 目录存在
+        File booksDir = new File(UPLOAD_DIR + booksSubDir);
+        if (!booksDir.exists()) booksDir.mkdirs();
+
+        // 3. 确保 uploads/covers/ 目录存在
+        File coversDir = new File(UPLOAD_DIR + coversSubDir);
+        if (!coversDir.exists()) coversDir.mkdirs();
+
+        // A. 保存图书文件 -> 存入 uploads/books/
         String originalFilename = file.getOriginalFilename();
         String suffix = originalFilename.substring(originalFilename.lastIndexOf("."));
-        String bookFileName = UUID.randomUUID() + suffix; // 随机文件名防止冲突
-        file.transferTo(new File(UPLOAD_DIR + bookFileName));
+        String bookFileName = UUID.randomUUID() + suffix;
+        // 注意路径拼接：UPLOAD_DIR + booksSubDir + 文件名
+        file.transferTo(new File(UPLOAD_DIR + booksSubDir + bookFileName));
 
-        // B. 保存封面图片 (前端会把封面转成 blob 发过来)
-        String coverFileName = UUID.randomUUID() + ".jpg"; // 假设都是 jpg
-        cover.transferTo(new File(UPLOAD_DIR + coverFileName));
+        // B. 保存封面图片 -> 存入 uploads/covers/
+        String coverFileName = UUID.randomUUID() + ".jpg";
+        // 注意路径拼接：UPLOAD_DIR + coversSubDir + 文件名
+        cover.transferTo(new File(UPLOAD_DIR + coversSubDir + coverFileName));
 
-        // C. 存数据库
+        // C. 存数据库 (注意路径中也要加上子目录)
         UserBook book = new UserBook();
         book.setUserId(userId);
         book.setTitle(title);
         book.setAuthor(author);
-        book.setFilePath("/uploads/" + bookFileName); // 存 URL 路径
-        book.setCoverPath("/uploads/" + coverFileName);
+
+        // 数据库存的路径变为： /uploads/books/xxx.epub
+        book.setFilePath("/uploads/" + booksSubDir + bookFileName);
+
+        // 数据库存的路径变为： /uploads/covers/xxx.jpg
+        book.setCoverPath("/uploads/" + coversSubDir + coverFileName);
+
         book.setAddTime(System.currentTimeMillis());
+
+        // --- 核心修改结束 ---
 
         bookRepository.save(book);
 
