@@ -36,13 +36,16 @@ public class UserController {
     }
 
     @PostMapping("/login")
-    public Result<Map<String, String>> login(@RequestBody UserLoginDTO dto) {
+    public Result<Map<String, Object>> login(@RequestBody UserLoginDTO dto) {
         try {
             String token = userService.login(dto.getUsername(), dto.getPassword());
-            Map<String, String> data = new HashMap<>();
+            User user = userService.findByUsername(dto.getUsername());
+
+            Map<String, Object> data = new HashMap<>();
             data.put("token", token);
-            // 【新增】前端需要显示用户名，这里原样返回即可，或者从数据库查
-            data.put("username", dto.getUsername());
+            data.put("username", user.getUsername());
+            data.put("id", user.getId()); // 3. 【新增】放入 ID
+
             return Result.success(data);
         } catch (Exception e) {
             return Result.error(e.getMessage());

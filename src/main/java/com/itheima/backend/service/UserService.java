@@ -34,4 +34,10 @@ public class UserService {
         // 生成 Token
         return JwtUtils.generateToken(user.getId(), user.getUsername());
     }
+
+    // 【新增】如果还没有这个方法，请加上
+    public User findByUsername(String username) {
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("用户不存在"));
+    }
 }
