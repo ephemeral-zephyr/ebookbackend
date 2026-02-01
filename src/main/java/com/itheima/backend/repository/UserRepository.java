@@ -6,4 +6,6 @@ import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
+    // 👇 新增这一行：检查邮箱是否存在
+    boolean existsByEmail(String email);
 }

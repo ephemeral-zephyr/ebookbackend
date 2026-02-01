@@ -17,3 +17,15 @@ spring:
     multipart:
       max-file-size: 50MB      # 单个文件最大
       max-request-size: 60MB   # 总请求最大
+
+  mail:
+    host: smtp.qq.com # 以QQ邮箱为例
+    username: 1311001474@qq.com # 你的邮箱账号
+    password: zzvrhflkfilojeej # 你的SMTP授权码
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true

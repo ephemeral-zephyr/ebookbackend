@@ -1,8 +1,11 @@
 package com.itheima.backend.controller;
 
 import com.itheima.backend.common.Result;
+import com.itheima.backend.dto.UserLoginDTO;
+import com.itheima.backend.dto.UserRegisterDTO;
 import com.itheima.backend.entity.User;
 import com.itheima.backend.service.UserService;
+import jakarta.servlet.http.HttpSession;
 import lombok.Data;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -23,48 +26,74 @@ public class UserController {
     private UserService userService;
 
     // 登录 DTO
-    @Data
-    public static class UserLoginDTO {
-        private String username;
-        private String password;
-    }
+//    @Data
+//    public static class UserLoginDTO {
+//        private String username;
+//        private String password;
+//    }
 
     // 🔴 注册接口大改：支持文件上传
     @PostMapping("/register")
-    public Result<Void> register(
-            @RequestParam("username") String username,
-            @RequestParam("password") String password,
-            @RequestParam("email") String email,
-            @RequestParam(value = "avatar", required = false) MultipartFile avatar // 允许不传头像
-    ) {
+    public Result<Void> register(UserRegisterDTO registerDTO, HttpSession session) {
+
+
+        // 1. 校验邮箱验证码
+        String sessionCode = (String) session.getAttribute("REGISTER_CODE");
+        String sessionEmail = (String) session.getAttribute("REGISTER_EMAIL");
+        Long sessionTime = (Long) session.getAttribute("REGISTER_TIME"); // 获取发送时间
+
+        if (sessionCode == null || !sessionCode.equals(registerDTO.getCode())) {
+            return Result.error("验证码错误或已失效");
+        }
+        if (!registerDTO.getEmail().equals(sessionEmail)) {
+            return Result.error("接收验证码的邮箱与当前填写不一致");
+        }
+
+        // 3. 核心修改：检查有效期 (5分钟 = 300000 毫秒)
+        if (sessionTime == null || (System.currentTimeMillis() - sessionTime > 5 * 60 * 1000)) {
+            // 清除过期的验证码
+            session.removeAttribute("REGISTER_CODE");
+            session.removeAttribute("REGISTER_EMAIL");
+            session.removeAttribute("REGISTER_TIME");
+            return Result.error("验证码已过期，请重新获取");
+        }
+
+        // 验证通过，清除 Session
+        session.removeAttribute("REGISTER_CODE");
+        session.removeAttribute("REGISTER_EMAIL");
+        session.removeAttribute("REGISTER_TIME"); // 别忘了清除时间戳
+
         try {
             String avatarPath = null;
+            MultipartFile avatarFile = registerDTO.getAvatar();
 
-            // 1. 如果用户上传了头像，处理文件保存
-            if (avatar != null && !avatar.isEmpty()) {
-                // 定义上传目录 (建议放在项目根目录下的 uploads 文件夹)
-                String uploadSubDir = "avatars"; // 定义子目录名称
+            // 2. 处理头像上传
+            if (avatarFile != null && !avatarFile.isEmpty()) {
+                String uploadSubDir = "avatars";
                 String uploadDir = System.getProperty("user.dir") + "/uploads/" + uploadSubDir + "/";
                 File dir = new File(uploadDir);
                 if (!dir.exists()) {
-                    dir.mkdirs(); // 如果目录不存在，创建它
+                    dir.mkdirs();
                 }
 
-                // 生成唯一文件名，防止重名覆盖
-                String originalFilename = avatar.getOriginalFilename();
+                String originalFilename = avatarFile.getOriginalFilename();
                 String suffix = originalFilename.substring(originalFilename.lastIndexOf("."));
                 String newFileName = UUID.randomUUID().toString() + suffix;
 
-                // 保存文件到硬盘
-                avatar.transferTo(new File(uploadDir + newFileName));
+                avatarFile.transferTo(new File(uploadDir + newFileName));
 
-                // 生成访问 URL (对应 WebConfig 配置的静态资源映射)
-                // 假设你的后端端口是 8080
-                avatarPath = "http://localhost:8080/uploads/" + newFileName;
+                // 假设后端端口是 8080
+                avatarPath = "http://localhost:8080/uploads/" + uploadSubDir + "/" + newFileName;
             }
 
-            // 2. 调用 Service 注册
-            userService.register(username, password, email, avatarPath);
+            // 3. 调用 Service
+            userService.register(
+                    registerDTO.getUsername(),
+                    registerDTO.getPassword(),
+                    registerDTO.getEmail(),
+                    avatarPath
+            );
+
             return Result.success();
 
         } catch (IOException e) {
@@ -75,17 +104,29 @@ public class UserController {
     }
 
     @PostMapping("/login")
-    public Result<Map<String, Object>> login(@RequestBody UserLoginDTO dto) {
+    public Result<Map<String, Object>> login(@RequestBody UserLoginDTO loginDTO, HttpSession session) {
+        // 1. 校验图形验证码
+        String sessionCode = (String) session.getAttribute("LOGIN_CAPTCHA");
+        // session.removeAttribute("LOGIN_CAPTCHA"); // 建议校验完成后删除，防止重放
+
+        if (loginDTO.getCode() == null || sessionCode == null || !sessionCode.equalsIgnoreCase(loginDTO.getCode())) {
+            return Result.error("图形验证码错误");
+        }
+
         try {
-            String token = userService.login(dto.getUsername(), dto.getPassword());
-            User user = userService.findByUsername(dto.getUsername());
+            // 2. 调用 Service 登录
+            String token = userService.login(loginDTO.getUsername(), loginDTO.getPassword());
+
+            // 3. 获取用户信息返回
+            User user = userService.findByUsername(loginDTO.getUsername());
 
             Map<String, Object> data = new HashMap<>();
             data.put("token", token);
             data.put("username", user.getUsername());
-            data.put("id", user.getId()); // 3. 【新增】放入 ID
-            data.put("avatar", user.getAvatar()); // 👈 把头像也返回给前端
+            data.put("id", user.getId());
+            data.put("avatar", user.getAvatar());
             return Result.success(data);
+
         } catch (Exception e) {
             return Result.error(e.getMessage());
         }

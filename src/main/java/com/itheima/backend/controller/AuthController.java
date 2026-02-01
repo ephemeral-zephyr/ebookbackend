@@ -1,0 +1,75 @@
+package com.itheima.backend.controller;
+
+import cn.hutool.captcha.CaptchaUtil;
+import cn.hutool.captcha.LineCaptcha;
+import cn.hutool.core.util.RandomUtil;
+import com.itheima.backend.common.Result;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.web.bind.annotation.*;
+import com.itheima.backend.service.UserService;
+import java.io.IOException;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    @Autowired
+    private JavaMailSender mailSender;
+
+    @Autowired
+    private UserService userService; // 👈 注入 UserService
+
+    @Value("${spring.mail.username}")
+    private String fromEmail;
+
+    // 1. 登录用的：图形验证码
+    @GetMapping("/login/captcha")
+    public void getLoginCaptcha(HttpServletResponse response, HttpSession session) throws IOException {
+        LineCaptcha lineCaptcha = CaptchaUtil.createLineCaptcha(120, 40, 4, 20);
+        // 存入 Session，Key 叫 LOGIN_CAPTCHA
+        session.setAttribute("LOGIN_CAPTCHA", lineCaptcha.getCode());
+
+        response.setContentType("image/png");
+        response.setHeader("Pragma", "No-cache");
+        response.setHeader("Cache-Control", "no-cache");
+        response.setDateHeader("Expires", 0);
+        lineCaptcha.write(response.getOutputStream());
+    }
+
+    // 2. 注册用的：发送邮箱验证码
+    @PostMapping("/register/email-code")
+    public Result<Void> sendRegisterCode(@RequestParam String email, HttpSession session) {
+        // 👇 1. 先检查邮箱是否已注册
+        if (userService.isEmailRegistered(email)) {
+            return Result.error("该邮箱已注册，请直接登录");
+        }
+        // 生成 6 位随机数字
+        String code = RandomUtil.randomNumbers(6);
+
+        // 存入 Session，Key 叫 REGISTER_CODE (建议设置过期时间，这里简化处理)
+        session.setAttribute("REGISTER_CODE", code);
+        session.setAttribute("REGISTER_EMAIL", email); // 绑定邮箱，防止发给A验证给B
+
+        // 2. 核心修改：存入当前时间戳 (用于计算有效期)
+        session.setAttribute("REGISTER_TIME", System.currentTimeMillis());
+
+        // 发送邮件
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(email);
+            message.setSubject("【E-Book Reader】注册验证码");
+            message.setText("您的注册验证码是：" + code + "，有效期5分钟。请勿泄露给他人。");
+            mailSender.send(message);
+            return Result.success();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Result.error("邮件发送失败，请检查邮箱地址");
+        }
+    }
+}

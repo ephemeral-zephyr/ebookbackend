@@ -20,6 +20,7 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(loginInterceptor)
                 .addPathPatterns("/**") // 拦截所有路径
                 .excludePathPatterns("/api/user/login", "/api/user/register") // 放行登录注册
+                .excludePathPatterns("/api/auth/**") // 👈 【新增这一行】放行验证码相关接口
                 .excludePathPatterns("/uploads/**") // 【关键】放行静态资源，否则下载会被拦截
                 .excludePathPatterns("/error"); // 放行错误页
     }

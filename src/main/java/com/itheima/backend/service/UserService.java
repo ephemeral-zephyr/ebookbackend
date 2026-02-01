@@ -11,10 +11,19 @@ public class UserService {
     @Autowired
     private UserRepository userRepository;
 
+    // 1. 新增：对外提供检查邮箱的方法
+    public boolean isEmailRegistered(String email) {
+        return userRepository.existsByEmail(email);
+    }
+
     // 注册
     public void register(String username, String password, String email, String avatar) {
         if (userRepository.findByUsername(username).isPresent()) {
             throw new RuntimeException("用户名已存在");
+        }
+        // 👇 新增校验逻辑
+        if (userRepository.existsByEmail(email)) {
+            throw new RuntimeException("该邮箱已被注册");
         }
         User user = new User();
         user.setUsername(username);
@@ -42,4 +51,6 @@ public class UserService {
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("用户不存在"));
     }
+
+
 }
