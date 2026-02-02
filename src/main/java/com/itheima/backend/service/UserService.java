@@ -112,5 +112,33 @@ public class UserService {
         userRepository.save(user);
     }
 
+    // 👇 【新增】修改密码
+    public void updatePassword(Long userId, String oldPwd, String newPwd, String rePwd) {
+        // 1. 校验两次新密码是否一致
+        if (!newPwd.equals(rePwd)) {
+            throw new RuntimeException("两次新密码输入不一致");
+        }
+
+        // 2. 查询用户
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("用户不存在"));
+
+        // 3. 校验旧密码是否正确
+        // 注意：如果你使用了加密（如 BCrypt），这里需要用 passwordEncoder.matches()
+        // 这里假设你是明文存储（根据之前的代码）
+        if (!user.getPassword().equals(oldPwd)) {
+            throw new RuntimeException("原密码错误");
+        }
+
+        // 4. 不能和旧密码一样
+        if (oldPwd.equals(newPwd)) {
+            throw new RuntimeException("新密码不能和旧密码相同");
+        }
+
+        // 5. 更新密码
+        user.setPassword(newPwd); // 如果有加密，这里记得加密
+        userRepository.save(user);
+    }
+
 }
 

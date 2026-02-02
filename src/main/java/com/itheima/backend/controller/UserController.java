@@ -8,6 +8,7 @@ import com.itheima.backend.entity.User;
 import com.itheima.backend.service.UserService;
 import com.itheima.backend.utils.BaseContext;
 import com.itheima.backend.dto.UserUpdateDTO; // 👈 别忘了导包
+import com.itheima.backend.dto.UserPasswordDTO;
 import jakarta.servlet.http.HttpSession;
 import lombok.Data;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -209,5 +210,25 @@ public class UserController {
         userService.updateUserInfo(userId, updateDTO.getUsername(), updateDTO.getEmail());
 
         return Result.success("修改成功");
+    }
+
+    /**
+     * 修改密码
+     * PATCH /api/user/updatePwd
+     */
+    @PatchMapping("/updatePwd")
+    public Result<String> updatePassword(@RequestBody UserPasswordDTO pwdDTO) {
+        // 1. 获取当前用户 ID
+        Long userId = BaseContext.getCurrentId();
+
+        // 2. 校验参数非空
+        if (pwdDTO.getOld_pwd() == null || pwdDTO.getNew_pwd() == null || pwdDTO.getRe_pwd() == null) {
+            return Result.error("缺少必要的参数");
+        }
+
+        // 3. 调用 Service
+        userService.updatePassword(userId, pwdDTO.getOld_pwd(), pwdDTO.getNew_pwd(), pwdDTO.getRe_pwd());
+
+        return Result.success("密码修改成功");
     }
 }
