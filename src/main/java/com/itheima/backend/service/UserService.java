@@ -3,14 +3,68 @@ package com.itheima.backend.service;
 import com.itheima.backend.entity.User;
 import com.itheima.backend.dto.UserInfoDTO;
 import com.itheima.backend.repository.UserRepository;
+import com.itheima.backend.dto.UserResetPwdDTO; // 记得导入
 import com.itheima.backend.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.Map;
+import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class UserService {
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private EmailService emailService; // 注入刚才写的邮件服务
+
+    // 用于临时存储验证码: Key=邮箱, Value=验证码
+    // 注意：生产环境建议用 Redis，这里用 Map 演示
+    private static final Map<String, String> codeMap = new ConcurrentHashMap<>();
+
+    // 1. 发送验证码逻辑
+    public void sendResetCode(String email) {
+        // 检查邮箱是否存在
+        if (!userRepository.existsByEmail(email)) {
+            throw new RuntimeException("该邮箱未注册");
+        }
+
+        // 生成 6 位随机数
+        String code = String.valueOf(new Random().nextInt(899999) + 100000);
+
+        // 存入 Map (实际项目应该存 Redis 并设置过期时间)
+        codeMap.put(email, code);
+
+        // 发送邮件
+        emailService.sendCode(email, code);
+    }
+
+    // 2. 重置密码逻辑
+    public void resetPasswordByEmail(UserResetPwdDTO dto) {
+        String email = dto.getEmail();
+        String code = dto.getCode();
+        String newPwd = dto.getNewPassword();
+
+        // 校验验证码
+        String correctCode = codeMap.get(email);
+        if (correctCode == null || !correctCode.equals(code)) {
+            throw new RuntimeException("验证码错误或已失效");
+        }
+
+        // 查用户并修改密码
+        User user = userRepository.findByEmail(email); // 需要在 Repository 加这个方法
+        if (user == null) { // 理论上前面 existsByEmail 校验过，这里兜底
+            throw new RuntimeException("用户不存在");
+        }
+
+        user.setPassword(newPwd);
+        userRepository.save(user);
+
+        // 用完即焚，清除验证码
+        codeMap.remove(email);
+    }
 
     // 1. 新增：对外提供检查邮箱的方法
     public boolean isEmailRegistered(String email) {

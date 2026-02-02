@@ -4,6 +4,7 @@ import cn.hutool.captcha.CaptchaUtil;
 import cn.hutool.captcha.LineCaptcha;
 import cn.hutool.core.util.RandomUtil;
 import com.itheima.backend.common.Result;
+import com.itheima.backend.dto.UserResetPwdDTO;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -71,5 +72,21 @@ public class AuthController {
             e.printStackTrace();
             return Result.error("邮件发送失败，请检查邮箱地址");
         }
+    }
+
+    // 1. 发送验证码接口
+    // POST /api/auth/send-code?email=xxx@qq.com
+    @PostMapping("/send-code")
+    public Result<String> sendCode(@RequestParam String email) {
+        userService.sendResetCode(email);
+        return Result.success("验证码已发送，请注意查收");
+    }
+
+    // 2. 重置密码接口
+    // POST /api/auth/reset-password
+    @PostMapping("/reset-password")
+    public Result<String> resetPassword(@RequestBody UserResetPwdDTO dto) {
+        userService.resetPasswordByEmail(dto);
+        return Result.success("密码重置成功，请重新登录");
     }
 }
