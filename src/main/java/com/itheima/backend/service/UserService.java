@@ -1,6 +1,7 @@
 package com.itheima.backend.service;
 
 import com.itheima.backend.entity.User;
+import com.itheima.backend.dto.UserInfoDTO;
 import com.itheima.backend.repository.UserRepository;
 import com.itheima.backend.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,5 +53,30 @@ public class UserService {
                 .orElseThrow(() -> new RuntimeException("用户不存在"));
     }
 
+    // 👇 【新增】根据 ID 获取用户详情 (返回 DTO)
+    public UserInfoDTO getUserInfo(Long userId) {
+        // 1. 根据 ID 查询用户
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("用户不存在"));
+
+        // 2. 转换成 DTO (避免把密码返回给前端)
+        UserInfoDTO dto = new UserInfoDTO();
+        dto.setId(user.getId());
+        dto.setUsername(user.getUsername());
+        dto.setEmail(user.getEmail());
+        dto.setAvatar(user.getAvatar());
+
+        return dto;
+    }
+
+    // 👇 【新增】更新用户头像
+    public void updateAvatar(Long userId, String avatarUrl) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("用户不存在"));
+
+        user.setAvatar(avatarUrl);
+        userRepository.save(user); // JPA 的 save 方法会自动执行 update
+    }
 
 }
+
