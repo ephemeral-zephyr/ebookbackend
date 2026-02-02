@@ -7,6 +7,7 @@ import com.itheima.backend.dto.UserRegisterDTO;
 import com.itheima.backend.entity.User;
 import com.itheima.backend.service.UserService;
 import com.itheima.backend.utils.BaseContext;
+import com.itheima.backend.dto.UserUpdateDTO; // 👈 别忘了导包
 import jakarta.servlet.http.HttpSession;
 import lombok.Data;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -193,5 +194,20 @@ public class UserController {
 
         // 8. 返回 URL 给前端 (前端拿到后可以立即更新页面显示)
         return Result.success(avatarUrl);
+    }
+
+    /**
+     * 修改个人信息
+     * PUT /api/user/update
+     */
+    @PutMapping("/update")
+    public Result<String> updateUserInfo(@RequestBody UserUpdateDTO updateDTO) {
+        // 1. 获取当前登录用户 ID
+        Long userId = BaseContext.getCurrentId();
+
+        // 2. 调用 Service 更新
+        userService.updateUserInfo(userId, updateDTO.getUsername(), updateDTO.getEmail());
+
+        return Result.success("修改成功");
     }
 }

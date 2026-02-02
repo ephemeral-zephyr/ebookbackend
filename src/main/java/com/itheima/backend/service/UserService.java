@@ -78,5 +78,39 @@ public class UserService {
         userRepository.save(user); // JPA 的 save 方法会自动执行 update
     }
 
+    // 👇 【新增】更新用户信息
+    public void updateUserInfo(Long userId, String newUsername, String newEmail) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("用户不存在"));
+
+        // 如果传了 username，就更新
+        if (newUsername != null && !newUsername.isBlank()) {
+            // 逻辑：如果 新用户名 不等于 旧用户名 (说明用户想改名)
+            if (!newUsername.equals(user.getUsername())) {
+                // 再检查这个新名字是不是已经被别人注册了
+                if (userRepository.findByUsername(newUsername).isPresent()) {
+                    throw new RuntimeException("用户名已存在");
+                }
+                // 通过检查，更新
+                user.setUsername(newUsername);
+            }
+        }
+
+        // 如果传了 email，就更新
+        if (newEmail != null && !newEmail.isBlank()) {
+            // 逻辑：如果 新邮箱 不等于 旧邮箱
+            if (!newEmail.equals(user.getEmail())) {
+                // 再检查这个新邮箱是不是已经被注册了
+                if (userRepository.existsByEmail(newEmail)) {
+                    throw new RuntimeException("该邮箱已被注册");
+                }
+                // 通过检查，更新
+                user.setEmail(newEmail);
+            }
+        }
+
+        userRepository.save(user);
+    }
+
 }
 
