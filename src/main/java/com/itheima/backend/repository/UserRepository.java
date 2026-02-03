@@ -9,4 +9,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     // 👇 新增这一行：检查邮箱是否存在
     boolean existsByEmail(String email);
     User findByEmail(String email);
+    // 👇 【新增】同时查找用户名或邮箱
+    // 相当于 SQL: SELECT * FROM user WHERE username = ? OR email = ?
+    Optional<User> findByUsernameOrEmail(String username, String email);
 }

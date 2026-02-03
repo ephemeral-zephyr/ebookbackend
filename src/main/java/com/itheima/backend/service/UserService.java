@@ -89,8 +89,9 @@ public class UserService {
     }
 
     // 登录 (返回 Token)
-    public String login(String username, String password) {
-        User user = userRepository.findByUsername(username)
+    public String login(String account, String password) {
+        // 👇 【修改核心】传入两次 account，分别匹配 username 和 email
+        User user = userRepository.findByUsernameOrEmail(account, account)
                 .orElseThrow(() -> new RuntimeException("用户不存在"));
 
         if (!user.getPassword().equals(password)) {
@@ -102,8 +103,10 @@ public class UserService {
     }
 
     // 【新增】如果还没有这个方法，请加上
-    public User findByUsername(String username) {
-        return userRepository.findByUsername(username)
+    public User findByUsername(String account) {
+        // 👇 修改这里：也改成 findByUsernameOrEmail
+        // 这样 Controller 传邮箱进来时，这里也能查到用户，就不会报“用户不存在”了
+        return userRepository.findByUsernameOrEmail(account, account)
                 .orElseThrow(() -> new RuntimeException("用户不存在"));
     }
 
@@ -118,7 +121,18 @@ public class UserService {
         dto.setId(user.getId());
         dto.setUsername(user.getUsername());
         dto.setEmail(user.getEmail());
-        dto.setAvatar(user.getAvatar());
+        // 👇 【核心修改】默认头像逻辑
+        if (user.getAvatar() != null && !user.getAvatar().isEmpty()) {
+            // 如果用户传了头像，就用用户的
+            dto.setAvatar(user.getAvatar());
+        } else {
+            // 如果没传，用 DiceBear API 生成一个炫酷的头像 (基于用户名随机)
+            // 风格1 (首字母): initials
+            // 风格2 (极简像素): pixel-art
+            // 风格3 ( Notion风): notionists
+            String defaultAvatar = "https://api.dicebear.com/7.x/notionists/svg?seed=" + user.getUsername();
+            dto.setAvatar(defaultAvatar);
+        }
 
         return dto;
     }
