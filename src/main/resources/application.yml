@@ -4,7 +4,7 @@ spring:
       ?useSSL=false
       &allowPublicKeyRetrieval=true
       &serverTimezone=Asia/Shanghai
-    username: root
+    username: ebook_reader
     password: 864232
     driver-class-name: com.mysql.cj.jdbc.Driver
 
@@ -23,9 +23,16 @@ spring:
     username: 1311001474@qq.com # 你的邮箱账号
     password: zzvrhflkfilojeej # 你的SMTP授权码
     default-encoding: UTF-8
+    port: 465
+    protocol: smtp
     properties:
-      mail:
-        smtp:
-          auth: true
-          starttls:
-            enable: true
+        mail:
+          smtp:
+            auth: true
+            starttls:
+              enable: true
+              required: true
+            socketFactory:
+              port: 465  # 【必须】这里也要指定 465
+              class: javax.net.ssl.SSLSocketFactory # 【必须】强制使用 SSL socket
+              fallback: false

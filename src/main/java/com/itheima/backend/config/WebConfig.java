@@ -18,11 +18,14 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(loginInterceptor)
-                .addPathPatterns("/**") // 拦截所有路径
-                .excludePathPatterns("/api/user/login", "/api/user/register") // 放行登录注册
-                .excludePathPatterns("/api/auth/**") // 👈 【新增这一行】放行验证码相关接口
-                .excludePathPatterns("/uploads/**") // 【关键】放行静态资源，否则下载会被拦截
-                .excludePathPatterns("/error"); // 放行错误页
+                .addPathPatterns("/**")
+                .excludePathPatterns("/api/user/login", "/api/user/register")
+                // 👇 【修改这里】同时放行两种写法，万无一失
+                .excludePathPatterns("/auth/**", "/api/auth/**")
+                .excludePathPatterns("/user/**", "/api/user/**") // 建议把 user 也加上双保险
+                .excludePathPatterns("/captcha", "/api/captcha") // 防止旧路径问题
+                .excludePathPatterns("/uploads/**")
+                .excludePathPatterns("/error");
     }
 
     // 2. 【关键修复】配置静态资源映射

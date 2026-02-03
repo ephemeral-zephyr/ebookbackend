@@ -30,16 +30,30 @@ public class AuthController {
 
     // 1. 登录用的：图形验证码
     @GetMapping("/login/captcha")
-    public void getLoginCaptcha(HttpServletResponse response, HttpSession session) throws IOException {
-        LineCaptcha lineCaptcha = CaptchaUtil.createLineCaptcha(120, 40, 4, 20);
-        // 存入 Session，Key 叫 LOGIN_CAPTCHA
-        session.setAttribute("LOGIN_CAPTCHA", lineCaptcha.getCode());
+    public void getLoginCaptcha(HttpServletResponse response, HttpSession session) {
+        try {
+            // 1. 设置响应头
+            response.setContentType("image/png");
+            response.setHeader("Pragma", "No-cache");
+            response.setHeader("Cache-Control", "no-cache");
+            response.setDateHeader("Expires", 0);
 
-        response.setContentType("image/png");
-        response.setHeader("Pragma", "No-cache");
-        response.setHeader("Cache-Control", "no-cache");
-        response.setDateHeader("Expires", 0);
-        lineCaptcha.write(response.getOutputStream());
+            // 2. 生成验证码
+            // 建议：暂时指定一个通用字体，防止系统字体加载失败
+            LineCaptcha lineCaptcha = CaptchaUtil.createLineCaptcha(120, 40, 4, 20);
+
+            // 3. 存入 Session
+            session.setAttribute("LOGIN_CAPTCHA", lineCaptcha.getCode());
+            System.out.println("验证码已生成: " + lineCaptcha.getCode()); // 在日志里看一眼有没有生成成功
+
+            // 4. 写入流
+            lineCaptcha.write(response.getOutputStream());
+
+        } catch (Exception e) {
+            // 💥 【关键】如果有错，这里一定会打印出来！
+            System.err.println("验证码生成失败！！！");
+            e.printStackTrace();
+        }
     }
 
     // 2. 注册用的：发送邮箱验证码
