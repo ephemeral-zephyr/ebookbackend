@@ -1,12 +1,14 @@
 package com.itheima.backend.controller;
 
 import com.itheima.backend.common.Result;
+import com.itheima.backend.dto.BookUploadDTO;
 import com.itheima.backend.entity.UserBook;
 import com.itheima.backend.repository.UserBookRepository;
 // ... 之前的 import ...
 import com.itheima.backend.repository.AnnotationRepository;       // 1. 引入
 import com.itheima.backend.repository.UserBookProgressRepository; // 2. 引入
 
+import com.itheima.backend.utils.FileUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -37,53 +39,29 @@ public class BookController {
     // 1. 上传图书接口
     // 1. 上传图书接口 (修改版：支持 books 和 covers 子目录)
     @PostMapping("/upload")
-    public Result<UserBook> upload(@RequestParam("file") MultipartFile file,
-                                   @RequestParam("cover") MultipartFile cover,
-                                   @RequestParam("title") String title,
-                                   @RequestParam("author") String author,
+    // 👇 变化点：原本 4 行参数变成了一个 DTO，userId 单独保留
+    public Result<UserBook> upload(@ModelAttribute BookUploadDTO uploadDTO,
                                    @RequestAttribute("userId") Long userId) throws IOException {
 
-        // --- 核心修改开始 ---
+        // 1. 上传电子书
+        // 使用 dto.getFile() 获取文件
+        String bookUrl = FileUtil.uploadBookOrCover(uploadDTO.getFile(), "books");
 
-        // 1. 定义子目录
-        String booksSubDir = "books/";
-        String coversSubDir = "covers/";
+        // 2. 上传封面
+        // 使用 dto.getCover() 获取文件
+        String coverUrl = FileUtil.uploadBookOrCover(uploadDTO.getCover(), "covers");
 
-        // 2. 确保 uploads/books/ 目录存在
-        File booksDir = new File(UPLOAD_DIR + booksSubDir);
-        if (!booksDir.exists()) booksDir.mkdirs();
-
-        // 3. 确保 uploads/covers/ 目录存在
-        File coversDir = new File(UPLOAD_DIR + coversSubDir);
-        if (!coversDir.exists()) coversDir.mkdirs();
-
-        // A. 保存图书文件 -> 存入 uploads/books/
-        String originalFilename = file.getOriginalFilename();
-        String suffix = originalFilename.substring(originalFilename.lastIndexOf("."));
-        String bookFileName = UUID.randomUUID() + suffix;
-        // 注意路径拼接：UPLOAD_DIR + booksSubDir + 文件名
-        file.transferTo(new File(UPLOAD_DIR + booksSubDir + bookFileName));
-
-        // B. 保存封面图片 -> 存入 uploads/covers/
-        String coverFileName = UUID.randomUUID() + ".jpg";
-        // 注意路径拼接：UPLOAD_DIR + coversSubDir + 文件名
-        cover.transferTo(new File(UPLOAD_DIR + coversSubDir + coverFileName));
-
-        // C. 存数据库 (注意路径中也要加上子目录)
+        // 3. 存数据库
         UserBook book = new UserBook();
         book.setUserId(userId);
-        book.setTitle(title);
-        book.setAuthor(author);
 
-        // 数据库存的路径变为： /uploads/books/xxx.epub
-        book.setFilePath("/uploads/" + booksSubDir + bookFileName);
+        // 从 DTO 取数据
+        book.setTitle(uploadDTO.getTitle());
+        book.setAuthor(uploadDTO.getAuthor());
 
-        // 数据库存的路径变为： /uploads/covers/xxx.jpg
-        book.setCoverPath("/uploads/" + coversSubDir + coverFileName);
-
+        book.setFilePath(bookUrl);
+        book.setCoverPath(coverUrl);
         book.setAddTime(System.currentTimeMillis());
-
-        // --- 核心修改结束 ---
 
         bookRepository.save(book);
 

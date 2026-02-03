@@ -15,8 +15,8 @@ spring:
 
   servlet:
     multipart:
-      max-file-size: 50MB      # 单个文件最大
-      max-request-size: 60MB   # 总请求最大
+      max-file-size: 100MB      # 单个文件最大
+      max-request-size: 120MB   # 总请求最大
 
   mail:
     host: smtp.qq.com # 以QQ邮箱为例

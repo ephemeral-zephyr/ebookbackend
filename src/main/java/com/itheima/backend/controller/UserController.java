@@ -9,6 +9,7 @@ import com.itheima.backend.service.UserService;
 import com.itheima.backend.utils.BaseContext;
 import com.itheima.backend.dto.UserUpdateDTO; // 👈 别忘了导包
 import com.itheima.backend.dto.UserPasswordDTO;
+import com.itheima.backend.utils.FileUtil;
 import jakarta.servlet.http.HttpSession;
 import lombok.Data;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,7 +39,7 @@ public class UserController {
 
     // 🔴 注册接口大改：支持文件上传
     @PostMapping("/register")
-    public Result<Void> register(UserRegisterDTO registerDTO, HttpSession session) {
+    public Result<Void> register(@ModelAttribute UserRegisterDTO registerDTO, HttpSession session) {
 
 
         // 1. 校验邮箱验证码
@@ -159,41 +160,15 @@ public class UserController {
      */
     @PostMapping("/avatar")
     public Result<String> uploadAvatar(@RequestParam("avatar") MultipartFile file) throws IOException {
-        // 1. 校验文件
-        if (file.isEmpty()) {
-            return Result.error("上传文件不能为空");
-        }
+        // 1. 获取当前用户 ID
+        Long userId = BaseContext.getCurrentId();
 
-        // 2. 获取原始文件名和后缀 (例如 .jpg)
-        String originalFilename = file.getOriginalFilename();
-        String ext = "";
-        if (originalFilename != null && originalFilename.contains(".")) {
-            ext = originalFilename.substring(originalFilename.lastIndexOf("."));
-        }
+        // 2. 调用工具类一行代码搞定
+        String avatarUrl = FileUtil.uploadAvatar(file, userId);
 
-        // 3. 生成唯一文件名 (防止重名覆盖)
-        String fileName = UUID.randomUUID().toString() + ext;
+        // 3. 更新数据库
+        userService.updateAvatar(userId, avatarUrl);
 
-        // 4. 准备保存目录 (项目根目录下的 uploads 文件夹)
-        String projectPath = System.getProperty("user.dir");
-        File dir = new File(projectPath + "/uploads/avatars");
-        if (!dir.exists()) {
-            dir.mkdirs(); // 如果目录不存在，自动创建
-        }
-
-        // 5. 保存文件到硬盘
-        file.transferTo(new File(dir, fileName));
-
-        // 6. 生成可访问的 URL
-        // 假设你的后端运行在 localhost:8080，这个 URL 给前端用来显示图片
-        // 注意：这需要在 WebConfig 里配置 addResourceHandlers 才能访问 (你之前已经配过了)
-        String avatarUrl = "http://localhost:8080/uploads/avatars/" + fileName;
-
-        // 7. 更新数据库里的头像字段
-        Long currentUserId = BaseContext.getCurrentId();
-        userService.updateAvatar(currentUserId, avatarUrl);
-
-        // 8. 返回 URL 给前端 (前端拿到后可以立即更新页面显示)
         return Result.success(avatarUrl);
     }
 

@@ -6,6 +6,7 @@ import com.itheima.backend.repository.UserRepository;
 import com.itheima.backend.dto.UserResetPwdDTO; // 记得导入
 import com.itheima.backend.utils.JwtUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
@@ -16,6 +17,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class UserService {
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder; // 👇 1. 注入加密器
 
     @Autowired
     private EmailService emailService; // 注入刚才写的邮件服务
@@ -41,31 +45,6 @@ public class UserService {
         emailService.sendCode(email, code);
     }
 
-    // 2. 重置密码逻辑
-    public void resetPasswordByEmail(UserResetPwdDTO dto) {
-        String email = dto.getEmail();
-        String code = dto.getCode();
-        String newPwd = dto.getNewPassword();
-
-        // 校验验证码
-        String correctCode = codeMap.get(email);
-        if (correctCode == null || !correctCode.equals(code)) {
-            throw new RuntimeException("验证码错误或已失效");
-        }
-
-        // 查用户并修改密码
-        User user = userRepository.findByEmail(email); // 需要在 Repository 加这个方法
-        if (user == null) { // 理论上前面 existsByEmail 校验过，这里兜底
-            throw new RuntimeException("用户不存在");
-        }
-
-        user.setPassword(newPwd);
-        userRepository.save(user);
-
-        // 用完即焚，清除验证码
-        codeMap.remove(email);
-    }
-
     // 1. 新增：对外提供检查邮箱的方法
     public boolean isEmailRegistered(String email) {
         return userRepository.existsByEmail(email);
@@ -76,15 +55,23 @@ public class UserService {
         if (userRepository.findByUsername(username).isPresent()) {
             throw new RuntimeException("用户名已存在");
         }
-        // 👇 新增校验逻辑
         if (userRepository.existsByEmail(email)) {
             throw new RuntimeException("该邮箱已被注册");
         }
+
         User user = new User();
         user.setUsername(username);
-        user.setPassword(password); // ⚠️注意：生产环境请使用 BCrypt.hashpw 加密
-        user.setEmail(email);   // 👈 保存邮箱
-        user.setAvatar(avatar); // 👈 保存头像路径
+        user.setEmail(email);
+        user.setAvatar(avatar);
+
+        // 🔴 错误代码 (你原来是这样写的):
+        // String encodedPwd = passwordEncoder.encode(user.getPassword()); // user是刚new出来的，getPassword()当然是null
+
+        // 🟢 正确代码 (应该用传入的参数 password):
+        String encodedPwd = passwordEncoder.encode(password);
+
+        user.setPassword(encodedPwd);
+
         userRepository.save(user);
     }
 
@@ -94,7 +81,7 @@ public class UserService {
         User user = userRepository.findByUsernameOrEmail(account, account)
                 .orElseThrow(() -> new RuntimeException("用户不存在"));
 
-        if (!user.getPassword().equals(password)) {
+        if (!passwordEncoder.matches(password, user.getPassword())) {
             throw new RuntimeException("密码错误");
         }
 
@@ -193,19 +180,44 @@ public class UserService {
 
         // 3. 校验旧密码是否正确
         // 注意：如果你使用了加密（如 BCrypt），这里需要用 passwordEncoder.matches()
-        // 这里假设你是明文存储（根据之前的代码）
-        if (!user.getPassword().equals(oldPwd)) {
+        // 1. 校验旧密码 (用 matches)
+        if (!passwordEncoder.matches(oldPwd, user.getPassword())) {
             throw new RuntimeException("原密码错误");
         }
 
-        // 4. 不能和旧密码一样
-        if (oldPwd.equals(newPwd)) {
+        // 2. 校验新旧密码是否相同 (用 matches，因为数据库里是密文)
+        if (passwordEncoder.matches(newPwd, user.getPassword())) {
             throw new RuntimeException("新密码不能和旧密码相同");
         }
 
         // 5. 更新密码
         user.setPassword(newPwd); // 如果有加密，这里记得加密
         userRepository.save(user);
+    }
+
+    // 2. 重置密码逻辑
+    public void resetPasswordByEmail(UserResetPwdDTO dto) {
+        String email = dto.getEmail();
+        String code = dto.getCode();
+        String newPwd = dto.getNewPassword();
+
+        // 校验验证码
+        String correctCode = codeMap.get(email);
+        if (correctCode == null || !correctCode.equals(code)) {
+            throw new RuntimeException("验证码错误或已失效");
+        }
+
+        // 查用户并修改密码
+        User user = userRepository.findByEmail(email); // 需要在 Repository 加这个方法
+        if (user == null) { // 理论上前面 existsByEmail 校验过，这里兜底
+            throw new RuntimeException("用户不存在");
+        }
+
+        user.setPassword(passwordEncoder.encode(dto.getNewPassword()));
+        userRepository.save(user);
+
+        // 用完即焚，清除验证码
+        codeMap.remove(email);
     }
 
 }
