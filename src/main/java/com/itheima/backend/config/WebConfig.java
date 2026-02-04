@@ -22,7 +22,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns("/api/user/login", "/api/user/register")
                 // 👇 【修改这里】同时放行两种写法，万无一失
                 .excludePathPatterns("/auth/**", "/api/auth/**")
-                .excludePathPatterns("/user/**", "/api/user/**") // 建议把 user 也加上双保险
+               // .excludePathPatterns("/user/**", "/api/user/**") // 建议把 user 也加上双保险
                 .excludePathPatterns("/captcha", "/api/captcha") // 防止旧路径问题
                 .excludePathPatterns("/uploads/**")
                 .excludePathPatterns("/error");
@@ -33,11 +33,20 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         // 获取项目根目录 (例如 D:/code/ebook/backend)
-        String projectPath = System.getProperty("user.dir");
+        // String projectPath = System.getProperty("user.dir");
 
+        //String projectPath = "/uploads/";
         // 映射配置
+        //registry.addResourceHandler("/uploads/**")
+                //.addResourceLocations("file:" + projectPath + "/uploads/");
+        // 1. 直接指定物理路径 (注意：最后必须带斜杠 /)
+        // 这里的路径就是你服务器上存放 cover, books 的那个真实文件夹
+        String uploadPath = "/www/wwwroot/uploads/";
+
+        // 2. 映射配置
         registry.addResourceHandler("/uploads/**")
-                .addResourceLocations("file:" + projectPath + "/uploads/");
+                // 注意：这里不需要再手动加 "/uploads/" 了，直接用上面的变量
+                .addResourceLocations("file:" + uploadPath);
     }
 
     // 3. 【关键修复】全局 CORS 配置

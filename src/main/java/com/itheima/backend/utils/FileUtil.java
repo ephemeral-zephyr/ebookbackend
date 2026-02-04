@@ -11,10 +11,17 @@ import java.util.UUID;
 public class FileUtil {
 
     // 基础上传路径 (从当前项目根目录开始)
-    private static final String BASE_PATH = System.getProperty("user.dir") + "/uploads/";
-
+    //private static final String BASE_PATH = System.getProperty("user.dir") + "/uploads/";
+//本地用这两个
     // 域名 (用于拼接返回给前端的 URL)
-    private static final String DOMAIN = "http://localhost:8080/uploads/";
+    //private static final String DOMAIN = "http://localhost:8080/uploads/";
+
+    // 确保最后有斜杠 /
+    private static final String BASE_PATH = "/www/wwwroot/uploads/";
+
+    // ✅ 修改 2: 使用相对路径 (不要写死 http://localhost)
+    // 这样前端会自动拼接到当前域名，无论你怎么换 IP 都不怕
+    private static final String DOMAIN = "/uploads/";
 
     /**
      * 上传头像 (命名规范: avatar_{userId}_{timestamp}.ext)
@@ -43,6 +50,7 @@ public class FileUtil {
      * 自动按日期分目录: uploads/books/2026/02/03/
      */
     public static String uploadBookOrCover(MultipartFile file, String type) throws IOException {
+        System.out.println("【调试】当前上传路径是: " + BASE_PATH);
         if (file.isEmpty()) return null;
 
         // 1. 生成日期目录: 2026/02/03/
