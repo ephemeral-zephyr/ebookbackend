@@ -73,23 +73,12 @@ public class UserController {
             MultipartFile avatarFile = registerDTO.getAvatar();
 
             // 2. 处理头像上传
+            // ✅✅✅ 【修改点开始】使用 FileUtil 统一上传逻辑
             if (avatarFile != null && !avatarFile.isEmpty()) {
-                String uploadSubDir = "avatars";
-                String uploadDir = System.getProperty("user.dir") + "/uploads/" + uploadSubDir + "/";
-                File dir = new File(uploadDir);
-                if (!dir.exists()) {
-                    dir.mkdirs();
-                }
-
-                String originalFilename = avatarFile.getOriginalFilename();
-                String suffix = originalFilename.substring(originalFilename.lastIndexOf("."));
-                String newFileName = UUID.randomUUID().toString() + suffix;
-
-                avatarFile.transferTo(new File(uploadDir + newFileName));
-
-                // 假设后端端口是 8080
-                avatarPath = "http://localhost:8080/uploads/" + uploadSubDir + "/" + newFileName;
+                // 调用我们在 FileUtil 里新写的通用方法
+                avatarPath = FileUtil.uploadImage(avatarFile);
             }
+            // ✅✅✅ 【修改点结束】
 
             // 3. 调用 Service
             userService.register(

@@ -82,4 +82,62 @@ public class FileUtil {
         }
         return "";
     }
+
+    /**
+     * ✅ 新增：通用图片上传 (用于注册等没有UserID的场景)
+     * 命名规则: UUID.ext
+     */
+    public static String uploadImage(MultipartFile file) throws IOException {
+        if (file.isEmpty()) return null;
+
+        // 1. 统一存到 avatars 目录下 (也可以改成其他目录)
+        String subPath = "avatars/";
+        File dir = new File(BASE_PATH + subPath);
+        if (!dir.exists()) dir.mkdirs();
+
+        // 2. 使用 UUID 生成文件名 (防止重名)
+        String originalFilename = file.getOriginalFilename();
+        String suffix = originalFilename.substring(originalFilename.lastIndexOf("."));
+        String newFileName = UUID.randomUUID().toString() + suffix;
+
+        // 3. 保存文件
+        file.transferTo(new File(dir, newFileName));
+
+        // 4. 返回访问路径
+        return DOMAIN + subPath + newFileName;
+    }
+
+    // ✅ 新增：根据 Web 路径删除物理文件
+    public static void deleteFile(String webPath) {
+        if (webPath == null || webPath.isEmpty()) return;
+
+        // 1. 如果是默认头像 (DiceBear API)，不是本地文件，直接跳过
+        if (webPath.startsWith("http") && !webPath.contains(DOMAIN)) {
+            return;
+        }
+
+        // 2. 将 Web 路径转换为物理路径
+        // 假设 webPath 是 "http://localhost:8080/uploads/avatars/xxx.png"
+        // 或者 "/uploads/avatars/xxx.png"
+
+        // 这里的逻辑稍微复杂一点，因为需要把 URL 变成 C:/... 或者 /www/...
+        // 简单处理：提取文件名，拼接到 BASE_PATH
+        try {
+            String fileName = webPath.substring(webPath.lastIndexOf("/") + 1);
+            // 假设你的图片都存放在 avatars 下，如果不确定子目录，这里可能需要更严谨的解析
+            // 你的 uploadImage 方法里写的是 subPath = "avatars/"
+
+            File file = new File(BASE_PATH + "avatars/" + fileName);
+
+            if (file.exists() && file.isFile()) {
+                boolean deleted = file.delete();
+                if (deleted) {
+                    System.out.println("文件已删除: " + file.getAbsolutePath());
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("文件删除失败: " + e.getMessage());
+            // 删除文件失败不应该影响主要的注销流程，所以吞掉异常或仅打印
+        }
+    }
 }

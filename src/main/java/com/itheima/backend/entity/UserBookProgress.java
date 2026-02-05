@@ -8,11 +8,15 @@ import lombok.Data;
 @Data
 public class UserBookProgress {
 
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long userId;
+    // 写法 1：关联对象
+    @ManyToOne
+    @JoinColumn(name = "user_id")
+    private User user;
     private Long bookId;
 
     @Column(length = 1000) // CFI 字符串可能会很长，给大一点

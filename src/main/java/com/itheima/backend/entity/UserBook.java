@@ -11,7 +11,10 @@ public class UserBook {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private Long userId;     // 谁传的
+    // 写法 1：关联对象
+    @ManyToOne
+    @JoinColumn(name = "user_id")
+    private User user;
     private String title;    // 书名
     private String author;   // 作者
 

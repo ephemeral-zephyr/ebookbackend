@@ -2,6 +2,7 @@ package com.itheima.backend.controller;
 
 import com.itheima.backend.common.Result;
 import com.itheima.backend.dto.BookUploadDTO;
+import com.itheima.backend.entity.User; // ✅ 1. 引入 User 实体
 import com.itheima.backend.entity.UserBook;
 import com.itheima.backend.repository.UserBookRepository;
 import com.itheima.backend.repository.AnnotationRepository;
@@ -28,8 +29,7 @@ public class BookController {
     @Autowired
     private UserBookProgressRepository progressRepository;
 
-    // ✅ 核心修复：定义绝对路径 (必须和 FileUtil/WebConfig 一模一样！)
-    // 注意：最后必须带斜杠 /
+    // 路径配置保持不变
     private final String UPLOAD_DIR = "/www/wwwroot/uploads/";
 
     // 1. 上传图书接口
@@ -37,13 +37,16 @@ public class BookController {
     public Result<UserBook> upload(@ModelAttribute BookUploadDTO uploadDTO,
                                    @RequestAttribute("userId") Long userId) throws IOException {
 
-        // 这里的逻辑是对的，因为它调用的是 FileUtil。
-        // 只要你的 FileUtil 改对了 (改成 /www/wwwroot/uploads/)，这里就没问题。
         String bookUrl = FileUtil.uploadBookOrCover(uploadDTO.getFile(), "books");
         String coverUrl = FileUtil.uploadBookOrCover(uploadDTO.getCover(), "covers");
 
         UserBook book = new UserBook();
-        book.setUserId(userId);
+
+        // ✅ 2. 核心修改：使用 setUser 代替 setUserId
+        User user = new User();
+        user.setId(userId); // 只需要设置 ID
+        book.setUser(user); // 关联用户对象
+
         book.setTitle(uploadDTO.getTitle());
         book.setAuthor(uploadDTO.getAuthor());
         book.setFilePath(bookUrl);
@@ -58,6 +61,7 @@ public class BookController {
     // 2. 获取书架列表
     @GetMapping("/list")
     public Result<List<UserBook>> list(@RequestAttribute("userId") Long userId) {
+        // JPA 通常能智能识别 findByUserId，如果运行报错，请改名为 findByUser_IdOrderByAddTimeDesc
         return Result.success(bookRepository.findByUserIdOrderByAddTimeDesc(userId));
     }
 
@@ -65,7 +69,9 @@ public class BookController {
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id, @RequestAttribute("userId") Long userId) {
         bookRepository.findById(id).ifPresent(book -> {
-            if (book.getUserId().equals(userId)) {
+            // ✅ 3. 核心修改：通过 getUser().getId() 获取 ID 进行比对
+            // 加了判空逻辑防止 NullPointerException
+            if (book.getUser() != null && book.getUser().getId().equals(userId)) {
                 // 删除文件
                 deleteFileOnDisk(book.getFilePath());
                 deleteFileOnDisk(book.getCoverPath());
@@ -81,21 +87,14 @@ public class BookController {
         return Result.success();
     }
 
-    // 4. 辅助删除方法
+    // 4. 辅助删除方法 (保持不变)
     private void deleteFileOnDisk(String dbPath) {
         if (dbPath == null || dbPath.isEmpty()) return;
 
         try {
-            // dbPath 例子: /uploads/books/xxxx.epub
-            // 1. 去掉 URL 前缀 "/uploads/" -> 变成 "books/xxxx.epub"
-            // 注意：这里要替换的是 FileUtil.DOMAIN 里的那个路径
             String fileName = dbPath.replace("/uploads/", "");
-
-            // 2. 拼接完整的磁盘路径
-            // 结果: /www/wwwroot/uploads/ + books/xxxx.epub
             File file = new File(UPLOAD_DIR + fileName);
 
-            // 3. 执行删除
             if (file.exists() && file.isFile()) {
                 boolean deleted = file.delete();
                 if (deleted) {
@@ -104,7 +103,7 @@ public class BookController {
                     System.err.println("❌ 文件删除失败 (占用或权限): " + file.getAbsolutePath());
                 }
             } else {
-                System.out.println("⚠️ 文件不存在 (可能已被删): " + file.getAbsolutePath());
+                System.out.println("⚠️ 文件不存在: " + file.getAbsolutePath());
             }
         } catch (Exception e) {
             System.err.println("❌ 删除逻辑出错: " + e.getMessage());

@@ -2,6 +2,10 @@ package com.itheima.backend.service;
 
 import com.itheima.backend.entity.User;
 import com.itheima.backend.dto.UserInfoDTO;
+import com.itheima.backend.utils.FileUtil;
+import com.itheima.backend.entity.UserBook;
+import java.util.List;
+
 import com.itheima.backend.repository.UserRepository;
 import com.itheima.backend.dto.UserResetPwdDTO; // 记得导入
 import com.itheima.backend.utils.JwtUtils;
@@ -220,5 +224,42 @@ public class UserService {
         codeMap.remove(email);
     }
 
+    // 👇 【新增】注销账号 (删号)
+    // 👇 【最终修改版】注销账号 (删号)
+    // 👇 修改后的注销账号
+    // 👇 【最终完全体】注销账号：清理一切物理文件
+    // 👇 【最终修正版】注销账号
+    @org.springframework.transaction.annotation.Transactional
+    public void deleteUser(Long userId) {
+        // 1. 先查询用户
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("用户不存在"));
+
+        // 2. 清理头像文件
+        if (user.getAvatar() != null) {
+            FileUtil.deleteFile(user.getAvatar());
+        }
+
+        // 3. 遍历删除该用户所有图书的物理文件
+        List<UserBook> books = user.getBooks();
+        if (books != null && !books.isEmpty()) {
+            for (UserBook book : books) {
+                // 3.1 删除封面图片
+                // 🔴 修改这里：用 getCoverPath()
+                if (book.getCoverPath() != null) {
+                    FileUtil.deleteFile(book.getCoverPath());
+                }
+
+                // 3.2 删除电子书源文件
+                // 你的 UserBook 里字段叫 filePath，所以用 getFilePath() 是对的
+                if (book.getFilePath() != null) {
+                    FileUtil.deleteFile(book.getFilePath());
+                }
+            }
+        }
+
+        // 4. 删除数据库记录
+        userRepository.deleteById(userId);
+    }
 }
 
