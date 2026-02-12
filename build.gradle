@@ -40,6 +40,7 @@ dependencies {
     implementation 'cn.hutool:hutool-all:5.8.26'
     // 引入 Spring Security，但稍后我们会关闭它的自动拦截功能
     implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'io.documentnode:epub4j-core:4.2.1'
 }
 
 tasks.named('test') {

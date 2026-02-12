@@ -128,13 +128,22 @@ public class UserService {
         return dto;
     }
 
-    // 👇 【新增】更新用户头像
-    public void updateAvatar(Long userId, String avatarUrl) {
+    // 👇 【修改】更新用户头像 (带删除旧文件逻辑)
+    public void updateAvatar(Long userId, String newAvatarUrl) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("用户不存在"));
 
-        user.setAvatar(avatarUrl);
-        userRepository.save(user); // JPA 的 save 方法会自动执行 update
+        // ✅ 新增：如果用户原来有头像，且不是默认头像（FileUtil会判断），先删掉旧的
+        if (user.getAvatar() != null && !user.getAvatar().isEmpty()) {
+            // 如果新头像和旧头像一样（极其罕见的情况），就不删
+            if (!user.getAvatar().equals(newAvatarUrl)) {
+                // 调用工具类删除物理文件
+                FileUtil.deleteFile(user.getAvatar());
+            }
+        }
+
+        user.setAvatar(newAvatarUrl);
+        userRepository.save(user);
     }
 
     // 👇 【新增】更新用户信息
