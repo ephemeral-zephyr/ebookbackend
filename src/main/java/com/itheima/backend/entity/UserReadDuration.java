@@ -15,7 +15,7 @@ public class UserReadDuration {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // ✅ 修改：只保留 @ManyToOne 和 @JoinColumn
+    // ✅ 修改：只保留 @ManyToOne和@JoinColumn
     // ✅ 核心修复：加上 @JsonIgnore
     // 意思是：转 JSON 的时候，忽略这个字段，不要把 user 数据塞进去，防止死循环
     @JsonIgnore
