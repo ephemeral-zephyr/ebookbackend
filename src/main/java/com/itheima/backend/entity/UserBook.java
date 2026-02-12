@@ -1,5 +1,7 @@
 package com.itheima.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -14,6 +16,7 @@ public class UserBook {
     // 写法 1：关联对象
     @ManyToOne
     @JoinColumn(name = "user_id")
+    @JsonIgnore // ✅ 告诉它：序列化 User 时，不要带上 User 里的 books
     private User user;
     private String title;    // 书名
     private String author;   // 作者

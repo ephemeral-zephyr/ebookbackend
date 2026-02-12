@@ -1,5 +1,6 @@
 package com.itheima.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 import java.time.LocalDateTime;
@@ -35,6 +36,7 @@ public class User {
     // 1. 关联书架 (UserBook)
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "user_id") // 指向 UserBook 表里的 user_id 列
+    @JsonIgnore  // ✅✅✅ 必须加上这个！防止死循环
     private List<UserBook> books;
 
     // 2. 关联阅读进度 (UserBookProgress)
