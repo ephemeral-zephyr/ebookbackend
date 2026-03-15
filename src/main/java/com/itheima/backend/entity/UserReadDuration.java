@@ -8,23 +8,25 @@ import java.time.LocalDate;
 @Entity
 @Data
 @Table(name = "user_read_duration", uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"user_id", "read_date"})
+        // ✅ 核心修改：加上 book_id，允许一天读多本书
+        @UniqueConstraint(columnNames = {"user_id", "read_date", "book_id"})
 })
 public class UserReadDuration {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // ✅ 修改：只保留 @ManyToOne和@JoinColumn
-    // ✅ 核心修复：加上 @JsonIgnore
-    // 意思是：转 JSON 的时候，忽略这个字段，不要把 user 数据塞进去，防止死循环
     @JsonIgnore
-    @ManyToOne(fetch = FetchType.LAZY) // 建议加上 LAZY 懒加载，性能更好
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
     @Column(name = "read_date", nullable = false)
     private LocalDate readDate;
+
+    // ✅ 新增：记录是哪本书的时长
+    @Column(name = "book_id", nullable = false)
+    private Long bookId;
 
     @Column(name = "duration_minutes", nullable = false)
     private Integer durationMinutes;

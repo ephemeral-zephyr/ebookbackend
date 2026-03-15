@@ -7,7 +7,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class StatisticsService {
@@ -16,41 +19,102 @@ public class StatisticsService {
     private UserReadDurationRepository repository;
 
     /**
-     * 获取最近 7 天的阅读数据
+     * 1. 上报阅读时长 (打点) - ✅ 支持 bookId
      */
-    public List<UserReadDuration> getWeeklyStats(Long userId) {
-        // 计算 7 天前的日期
-        LocalDate oneWeekAgo = LocalDate.now().minusDays(7);
-        // 调用 Repository 查询
-        return repository.findByUser_IdAndReadDateAfter(userId, oneWeekAgo);
-    }
-
-    /**
-     * 上报阅读时长 (打点)
-     */
-    public void recordTick(Long userId, Integer durationMinutes) {
+    public void recordTick(Long userId, Long bookId, Integer durationMinutes) {
         LocalDate today = LocalDate.now();
-
-        // 1. 查库：今天有没有记录？
-        UserReadDuration record = repository.findByUser_IdAndReadDate(userId, today);
+        // 查找今天该本书的记录
+        UserReadDuration record = repository.findByUser_IdAndReadDateAndBookId(userId, today, bookId);
 
         if (record == null) {
-            // 2. 如果没有，新建一条
             record = new UserReadDuration();
-
-            // ✅ 注意这里用 setUser 而不是 setUserId
             User user = new User();
             user.setId(userId);
             record.setUser(user);
-
+            record.setBookId(bookId);
             record.setReadDate(today);
             record.setDurationMinutes(durationMinutes);
         } else {
-            // 3. 如果有，累加时长
             record.setDurationMinutes(record.getDurationMinutes() + durationMinutes);
         }
-
-        // 4. 保存
         repository.save(record);
+    }
+
+    /**
+     * 2. 获取数据看板概览
+     */
+    public Map<String, Object> getUserOverviewStats(Long userId) {
+        Map<String, Object> result = new HashMap<>();
+
+        // 2.1 累计阅读时长 (转换为小时，保留一位小数)
+        Integer totalMinutes = repository.sumTotalDurationByUserId(userId);
+        double totalHours = totalMinutes == null ? 0 : Math.round((totalMinutes / 60.0) * 10) / 10.0;
+        result.put("totalHours", totalHours);
+
+        // 2.2 连续阅读天数算法
+        List<LocalDate> readDates = repository.findDistinctReadDatesByUserId(userId);
+        int continuousDays = calculateContinuousDays(readDates);
+        result.put("continuousDays", continuousDays);
+
+        // 2.3 完读书籍 (这里先写死 0，等你做完书签进度系统后，可以查 UserBookProgress)
+        result.put("finishedBooks", 0);
+
+        return result;
+    }
+
+    /**
+     * 3. 获取书籍分布 (用于环形图)
+     */
+    public List<Map<String, Object>> getBookDurationDistribution(Long userId) {
+        List<Object[]> rows = repository.findDurationGroupedByBook(userId);
+        List<Map<String, Object>> distribution = new ArrayList<>();
+        for (Object[] row : rows) {
+            Map<String, Object> map = new HashMap<>();
+            map.put("name", row[0]); // 书名
+            map.put("value", row[1]); // 时长
+            distribution.add(map);
+        }
+        return distribution;
+    }
+
+    /**
+     * 4. 修复：获取最近 7 天的阅读数据 (解决多本书导致数据重复的问题)
+     */
+    public List<Map<String, Object>> getWeeklyStats(Long userId) {
+        LocalDate oneWeekAgo = LocalDate.now().minusDays(6); // 包含今天共7天
+        List<Object[]> rows = repository.findDailyTotalDurationAfterDate(userId, oneWeekAgo);
+
+        List<Map<String, Object>> weeklyData = new ArrayList<>();
+        for (Object[] row : rows) {
+            Map<String, Object> map = new HashMap<>();
+            map.put("readDate", row[0]);
+            map.put("durationMinutes", row[1]);
+            weeklyData.add(map);
+        }
+        return weeklyData;
+    }
+
+    // 辅助方法：计算连续天数
+    private int calculateContinuousDays(List<LocalDate> dates) {
+        if (dates == null || dates.isEmpty()) return 0;
+
+        LocalDate today = LocalDate.now();
+        LocalDate yesterday = today.minusDays(1);
+
+        // 如果最近一次打卡既不是今天也不是昨天，说明断签了
+        if (!dates.get(0).equals(today) && !dates.get(0).equals(yesterday)) {
+            return 0;
+        }
+
+        int count = 1;
+        for (int i = 0; i < dates.size() - 1; i++) {
+            // 如果前一个日期比后一个日期刚好大 1 天
+            if (dates.get(i).minusDays(1).equals(dates.get(i + 1))) {
+                count++;
+            } else {
+                break;
+            }
+        }
+        return count;
     }
 }

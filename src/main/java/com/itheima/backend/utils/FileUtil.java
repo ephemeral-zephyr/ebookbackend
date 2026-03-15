@@ -10,11 +10,18 @@ import java.util.UUID;
 
 public class FileUtil {
 
-    // ✅ 修改 1: 改为 public，让外部也能使用 (例如 Controller 的网络导入功能)
-    public static final String BASE_PATH = "/www/wwwroot/uploads/";
+    // ==========================================
+    // 🚀 路径配置区 (本地开发 vs 服务器部署)
+    // ==========================================
 
-    // ✅ 修改 2: 改为 public
+    // 🔴 [本地开发环境] 动态获取当前项目的根目录 (兼容 Windows 防止找不到路径)
+    public static final String BASE_PATH = System.getProperty("user.dir") + "/uploads/";
+
+    // 🟢 [线上服务器环境] 部署到 Linux 服务器时，请注释掉上面的动态路径，并解开这行的注释
+    // public static final String BASE_PATH = "/www/wwwroot/uploads/";
+
     public static final String DOMAIN = "/uploads/";
+
 
     /**
      * 上传头像
@@ -29,7 +36,10 @@ public class FileUtil {
         String ext = getExtension(file.getOriginalFilename());
         String newName = "avatar_" + userId + "_" + System.currentTimeMillis() + ext;
 
-        file.transferTo(new File(dir, newName));
+        // 强制使用绝对路径转换，防止 Tomcat 将其拼接到临时目录下
+        File destFile = new File(dir.getAbsolutePath(), newName);
+        file.transferTo(destFile);
+
         return DOMAIN + subPath + newName;
     }
 
@@ -47,7 +57,10 @@ public class FileUtil {
         String ext = getExtension(file.getOriginalFilename());
         String newName = type + "_" + UUID.randomUUID().toString().replace("-", "") + ext;
 
-        file.transferTo(new File(dir, newName));
+        // 强制使用绝对路径
+        File destFile = new File(dir.getAbsolutePath(), newName);
+        file.transferTo(destFile);
+
         return DOMAIN + subPath + newName;
     }
 
@@ -75,12 +88,15 @@ public class FileUtil {
         String suffix = originalFilename.substring(originalFilename.lastIndexOf("."));
         String newFileName = UUID.randomUUID().toString() + suffix;
 
-        file.transferTo(new File(dir, newFileName));
+        // 强制使用绝对路径
+        File destFile = new File(dir.getAbsolutePath(), newFileName);
+        file.transferTo(destFile);
+
         return DOMAIN + subPath + newFileName;
     }
 
     /**
-     * ✅ 重构：通用的文件删除方法
+     * 通用的文件删除方法
      * @param webPath 数据库存的路径 (例如 /uploads/books/2026/02/03/abc.epub)
      */
     public static void deleteFile(String webPath) {
@@ -93,20 +109,11 @@ public class FileUtil {
 
         try {
             // 2. 将 Web 路径转换为物理路径
-            // 逻辑：把 "/uploads/" 替换为 "/www/wwwroot/uploads/"
-            // 如果路径里包含 DOMAIN，就替换掉；否则可能已经是文件名了
             String filePath;
             if (webPath.contains(DOMAIN)) {
-                // 这里简单粗暴替换。如果 DOMAIN 是 /uploads/，则
-                // /uploads/books/xxx -> /www/wwwroot/uploads/books/xxx
-                // 注意：BASE_PATH 结尾有斜杠，DOMAIN 结尾也有斜杠，直接替换可能会少一个或多一个，需注意
-                // BASE_PATH: .../uploads/
-                // DOMAIN:    /uploads/
-                // replace后: .../uploads/books/xxx  (看起来是对的)
+                // 动态替换：不管当前 BASE_PATH 是本地还是服务器，都能正确映射
                 filePath = webPath.replace(DOMAIN, BASE_PATH);
             } else {
-                // 容错：如果传进来的不是标准路径，尝试直接拼接到 BASE_PATH 下
-                // 但这比较危险，还是只处理标准路径吧
                 return;
             }
 
