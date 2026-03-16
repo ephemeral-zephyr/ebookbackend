@@ -67,13 +67,31 @@ public class StatisticsService {
      */
     public List<Map<String, Object>> getBookDurationDistribution(Long userId) {
         List<Object[]> rows = repository.findDurationGroupedByBook(userId);
-        List<Map<String, Object>> distribution = new ArrayList<>();
+
+        // ✅ 修复：使用 Map 来合并数据
+        // 因为可能有好几本不同的书被删除了，我们要把它们的时长统一加到 "已删除书籍" 这个分类里
+        Map<String, Long> mergedMap = new HashMap<>();
+
         for (Object[] row : rows) {
+            // 如果 row[0] 是 null，说明书被删了，给个默认名字
+            String name = row[0] != null ? row[0].toString() : "已删除书籍";
+
+            // 安全的类型转换 (防止 Integer/Long 转换报错)
+            Long value = ((Number) row[1]).longValue();
+
+            // 累加时长
+            mergedMap.put(name, mergedMap.getOrDefault(name, 0L) + value);
+        }
+
+        // 重新组装成前端 ECharts 需要的 List<Map> 格式
+        List<Map<String, Object>> distribution = new ArrayList<>();
+        for (Map.Entry<String, Long> entry : mergedMap.entrySet()) {
             Map<String, Object> map = new HashMap<>();
-            map.put("name", row[0]); // 书名
-            map.put("value", row[1]); // 时长
+            map.put("name", entry.getKey());
+            map.put("value", entry.getValue());
             distribution.add(map);
         }
+
         return distribution;
     }
 

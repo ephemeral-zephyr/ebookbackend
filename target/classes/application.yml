@@ -1,0 +1,38 @@
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/ebook_reader
+      ?useSSL=false
+      &allowPublicKeyRetrieval=true
+      &serverTimezone=Asia/Shanghai
+    username: ebook_reader
+    password: 864232
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+  servlet:
+    multipart:
+      max-file-size: 100MB      # 单个文件最大
+      max-request-size: 120MB   # 总请求最大
+
+  mail:
+    host: smtp.qq.com # 以QQ邮箱为例
+    username: 1311001474@qq.com # 你的邮箱账号
+    password: zzvrhflkfilojeej # 你的SMTP授权码
+    default-encoding: UTF-8
+    port: 465
+    protocol: smtp
+    properties:
+        mail:
+          smtp:
+            auth: true
+            starttls:
+              enable: true
+              required: true
+            socketFactory:
+              port: 465  # 【必须】这里也要指定 465
+              class: javax.net.ssl.SSLSocketFactory # 【必须】强制使用 SSL socket
+              fallback: false

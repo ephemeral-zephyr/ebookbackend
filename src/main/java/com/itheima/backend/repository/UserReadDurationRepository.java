@@ -30,9 +30,9 @@ public interface UserReadDurationRepository extends JpaRepository<UserReadDurati
     List<Object[]> findDailyTotalDurationAfterDate(@Param("userId") Long userId, @Param("startDate") LocalDate startDate);
 
     // 5. 分布图：按书本分组求和
-    // 注意：这里我们联表获取书名，假设你的书籍表叫 UserBook，书名字段叫 title (请根据你的实际实体类调整)
+    // ✅ 修复：改为 LEFT JOIN。即使 UserBook 中找不到书了，时长记录依然会返回，只是 title 会是 null
     @Query("SELECT b.title AS name, SUM(u.durationMinutes) AS value " +
-            "FROM UserReadDuration u JOIN UserBook b ON u.bookId = b.id " +
+            "FROM UserReadDuration u LEFT JOIN UserBook b ON u.bookId = b.id " +
             "WHERE u.user.id = :userId GROUP BY u.bookId, b.title")
     List<Object[]> findDurationGroupedByBook(@Param("userId") Long userId);
 }
