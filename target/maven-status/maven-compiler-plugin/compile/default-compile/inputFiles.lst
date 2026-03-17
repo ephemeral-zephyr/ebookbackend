@@ -1,6 +1,7 @@
 D:\code\ebook\backend\src\main\java\com\itheima\backend\common\Result.java
 D:\code\ebook\backend\src\main\java\com\itheima\backend\config\PasswordConfig.java
 D:\code\ebook\backend\src\main\java\com\itheima\backend\config\WebConfig.java
+D:\code\ebook\backend\src\main\java\com\itheima\backend\controller\AiController.java
 D:\code\ebook\backend\src\main\java\com\itheima\backend\controller\AnnotationController.java
 D:\code\ebook\backend\src\main\java\com\itheima\backend\controller\AuthController.java
 D:\code\ebook\backend\src\main\java\com\itheima\backend\controller\BookController.java
@@ -31,6 +32,7 @@ D:\code\ebook\backend\src\main\java\com\itheima\backend\repository\UserBookRepos
 D:\code\ebook\backend\src\main\java\com\itheima\backend\repository\UserReadDurationRepository.java
 D:\code\ebook\backend\src\main\java\com\itheima\backend\repository\UserReadSettingRepository.java
 D:\code\ebook\backend\src\main\java\com\itheima\backend\repository\UserRepository.java
+D:\code\ebook\backend\src\main\java\com\itheima\backend\service\AiService.java
 D:\code\ebook\backend\src\main\java\com\itheima\backend\service\AnnotationService.java
 D:\code\ebook\backend\src\main\java\com\itheima\backend\service\EmailService.java
 D:\code\ebook\backend\src\main\java\com\itheima\backend\service\ReaderService.java

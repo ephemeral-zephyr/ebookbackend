@@ -12,4 +12,6 @@ public interface UserBookProgressRepository
     Optional<UserBookProgress> findByUserIdAndBookId(Long userId, Long bookId);
     @Transactional
     void deleteByBookId(Long bookId);
+
+    long countByUser_IdAndPercentageGreaterThanEqual(Long userId, Double percentage);
 }

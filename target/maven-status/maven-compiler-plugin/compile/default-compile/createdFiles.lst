@@ -3,6 +3,7 @@ com\itheima\backend\dto\BookUploadDTO.class
 com\itheima\backend\repository\UserBookProgressRepository.class
 com\itheima\backend\controller\BookController.class
 com\itheima\backend\service\AnnotationService.class
+com\itheima\backend\service\AiService.class
 com\itheima\backend\service\ReaderService.class
 com\itheima\backend\controller\AnnotationController.class
 com\itheima\backend\service\UserService.class
@@ -31,6 +32,7 @@ com\itheima\backend\repository\UserRepository.class
 com\itheima\backend\repository\UserBookRepository.class
 com\itheima\backend\repository\UserReadDurationRepository.class
 com\itheima\backend\controller\SettingController.class
+com\itheima\backend\controller\AiController.class
 com\itheima\backend\service\StatisticsService.class
 com\itheima\backend\controller\ReaderController.class
 com\itheima\backend\interceptor\LoginInterceptor.class

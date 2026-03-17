@@ -3,6 +3,7 @@ package com.itheima.backend.service;
 import com.itheima.backend.entity.User;
 import com.itheima.backend.entity.UserReadDuration;
 import com.itheima.backend.repository.UserReadDurationRepository;
+import com.itheima.backend.repository.UserBookProgressRepository; // 🌟 引入进度仓库
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +18,9 @@ public class StatisticsService {
 
     @Autowired
     private UserReadDurationRepository repository;
+
+    @Autowired
+    private UserBookProgressRepository progressRepository; // 🌟 注入进来
 
     /**
      * 1. 上报阅读时长 (打点) - ✅ 支持 bookId
@@ -41,23 +45,25 @@ public class StatisticsService {
     }
 
     /**
-     * 2. 获取数据看板概览
+     * 获取数据看板概览
      */
     public Map<String, Object> getUserOverviewStats(Long userId) {
         Map<String, Object> result = new HashMap<>();
 
-        // 2.1 累计阅读时长 (转换为小时，保留一位小数)
+        // 1. 累计阅读时长
         Integer totalMinutes = repository.sumTotalDurationByUserId(userId);
         double totalHours = totalMinutes == null ? 0 : Math.round((totalMinutes / 60.0) * 10) / 10.0;
         result.put("totalHours", totalHours);
 
-        // 2.2 连续阅读天数算法
+        // 2. 🌟 连续阅读天数（这里的逻辑之前已经写好，会自动调用底部的 calculateContinuousDays 方法）
         List<LocalDate> readDates = repository.findDistinctReadDatesByUserId(userId);
         int continuousDays = calculateContinuousDays(readDates);
         result.put("continuousDays", continuousDays);
 
-        // 2.3 完读书籍 (这里先写死 0，等你做完书签进度系统后，可以查 UserBookProgress)
-        result.put("finishedBooks", 0);
+        // 3. 🌟 完读书籍逻辑 (替换掉原来的写死 0)
+        // 假设进度达到 100.0 就算读完
+        long finishedBooks = progressRepository.countByUser_IdAndPercentageGreaterThanEqual(userId, 1.0);
+        result.put("finishedBooks", finishedBooks);
 
         return result;
     }
