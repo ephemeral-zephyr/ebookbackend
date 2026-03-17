@@ -55,15 +55,18 @@ public class StatisticsService {
         double totalHours = totalMinutes == null ? 0 : Math.round((totalMinutes / 60.0) * 10) / 10.0;
         result.put("totalHours", totalHours);
 
-        // 2. 🌟 连续阅读天数（这里的逻辑之前已经写好，会自动调用底部的 calculateContinuousDays 方法）
+        // 2. 连续阅读天数
         List<LocalDate> readDates = repository.findDistinctReadDatesByUserId(userId);
         int continuousDays = calculateContinuousDays(readDates);
         result.put("continuousDays", continuousDays);
 
-        // 3. 🌟 完读书籍逻辑 (替换掉原来的写死 0)
-        // 假设进度达到 100.0 就算读完
+        // 3. 完读书籍逻辑
         long finishedBooks = progressRepository.countByUser_IdAndPercentageGreaterThanEqual(userId, 1.0);
         result.put("finishedBooks", finishedBooks);
+
+        // 🌟 4. 新增：动态计算勋章状态
+        List<Map<String, Object>> badges = calculateBadges(totalHours, continuousDays, finishedBooks);
+        result.put("badges", badges);
 
         return result;
     }
@@ -140,5 +143,39 @@ public class StatisticsService {
             }
         }
         return count;
+    }
+
+    /**
+     * 根据当前阅读数据，动态计算勋章解锁状态
+     */
+    private List<Map<String, Object>> calculateBadges(double totalHours, int continuousDays, long finishedBooks) {
+        List<Map<String, Object>> badges = new ArrayList<>();
+
+        // 勋章 1：初入书海（条件：读完 1 本书）
+        badges.add(createBadge("初入书海", "读完第1本书", finishedBooks >= 1, "📘", "#1677ff"));
+
+        // 勋章 2：自律达人（条件：连续打卡 7 天）
+        badges.add(createBadge("自律达人", "连续阅读7天", continuousDays >= 7, "🔥", "#ff4d4f"));
+
+        // 勋章 3：沉浸忘我（条件：累计阅读 10 小时）
+        badges.add(createBadge("沉浸忘我", "累计阅读10小时", totalHours >= 10.0, "⏱️", "#722ed1"));
+
+        // 勋章 4：博览群书（条件：读完 5 本书）
+        badges.add(createBadge("博览群书", "读完5本书", finishedBooks >= 5, "👑", "#faad14"));
+
+        return badges;
+    }
+
+    /**
+     * 快速构建勋章对象的方法
+     */
+    private Map<String, Object> createBadge(String name, String desc, boolean isUnlocked, String icon, String color) {
+        Map<String, Object> badge = new HashMap<>();
+        badge.put("name", name);
+        badge.put("description", desc);
+        badge.put("unlocked", isUnlocked);
+        badge.put("icon", icon);
+        badge.put("color", color); // 解锁后的专属主题色
+        return badge;
     }
 }
