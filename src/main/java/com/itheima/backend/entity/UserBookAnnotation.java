@@ -1,5 +1,6 @@
 package com.itheima.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 
@@ -13,6 +14,7 @@ public class UserBookAnnotation {
     // 写法 1：关联对象
     @ManyToOne
     @JoinColumn(name = "user_id")
+    @JsonIgnore
     private User user;
     private Long bookId;
 
